@@ -46,6 +46,17 @@ async function ensureAuth(config) {
   return appPromise
 }
 
+/**
+ * 在登入按鈕出現前預載 Firebase SDK 和 Auth 實例，避免點擊後才下載 chunk，
+ * 讓 signInWithPopup 能在使用者手勢仍有效時開啟視窗。
+ */
+export async function prepareGoogleLogin() {
+  const { enabled, config } = await fetchGoogleLoginConfig()
+  if (!enabled || !config) return false
+  await ensureAuth(config)
+  return true
+}
+
 /** Firebase 的錯誤碼換成看得懂的中文。認不出來的就回空字串，讓呼叫端用預設訊息。 */
 function readableError(code) {
   switch (code) {

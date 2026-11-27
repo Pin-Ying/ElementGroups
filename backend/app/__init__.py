@@ -1,4 +1,5 @@
 import datetime
+from urllib.parse import urlsplit
 
 from flask import Flask, make_response, request, session
 
@@ -8,6 +9,38 @@ from app.auth import login_manager
 # 允許的跨來源方法。DELETE 用於刪除電子樣式與頁面，漏掉的話瀏覽器會在
 # preflight 階段就擋下請求，前端只會看到操作沒有反應。
 CORS_METHODS = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+CORS_DEFAULT_ORIGINS = {
+    "https://elementgroups-frontend.onrender.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+}
+
+
+def _origin(value):
+    """正規化 Origin/URL 成 scheme + host + port，忽略路徑與尾斜線。"""
+    try:
+        parsed = urlsplit(value.strip())
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return None
+        if parsed.username or parsed.password:
+            return None
+        host = parsed.hostname.lower()
+        port = parsed.port
+        default_port = 80 if parsed.scheme == "http" else 443
+        authority = host if port is None or port == default_port else f"{host}:{port}"
+        return f"{parsed.scheme.lower()}://{authority}"
+    except (AttributeError, ValueError):
+        return None
+
+
+def _allowed_origins():
+    configured = _origin(settings.FRONTEND_URL)
+    origins = set(CORS_DEFAULT_ORIGINS)
+    if configured:
+        origins.add(configured)
+    return origins
 
 
 def create_app():
@@ -24,7 +57,7 @@ def create_app():
         if request.method == 'OPTIONS':
             origin = request.headers.get('Origin', '')
             response = make_response()
-            if origin:
+            if _origin(origin) in _allowed_origins():
                 response.headers['Access-Control-Allow-Origin'] = origin
                 response.headers['Access-Control-Allow-Credentials'] = 'true'
                 response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
@@ -37,6 +70,8 @@ def create_app():
     def add_cors_headers(response):
         origin = request.headers.get('Origin', '')
         if origin:
+            response.headers.add('Vary', 'Origin')
+        if _origin(origin) in _allowed_origins():
             response.headers['Access-Control-Allow-Origin'] = origin
             response.headers['Access-Control-Allow-Credentials'] = 'true'
             response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'

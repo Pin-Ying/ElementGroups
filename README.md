@@ -12,6 +12,8 @@
 | 認證 | Firebase Auth（Pyrebase） |
 | 儲存 | Firebase Storage（元素圖片，含 Realtime DB base64 備援） |
 
+後端的 `FRONTEND_URL` 用來設定允許跨來源呼叫 API 的前端網址。預設允許專案的 Render 前端、本機開發網址，以及 `FRONTEND_URL` 指定的網址；使用自訂網域部署時，請在後端環境變數設定 `FRONTEND_URL`。
+
 ## 快速啟動
 
 ### 環境需求
@@ -40,6 +42,7 @@ docker-compose up --build
 ```env
 # Flask
 SECRET_KEY=          # 任意隨機字串
+FRONTEND_URL=        # 前端網址（自訂網域部署時設定）
 
 # Firebase Admin SDK（Service Account）
 FIREBASE_PROJECT_ID=

@@ -58,7 +58,7 @@
 
 <script>
 import { login } from '../store/auth'
-import { fetchGoogleLoginConfig } from '../utils/googleAuth'
+import { fetchGoogleLoginConfig, prepareGoogleLogin } from '../utils/googleAuth'
 import { showToast } from '../store/toast'
 import GoogleLoginButton from './GoogleLoginButton.vue'
 
@@ -117,6 +117,14 @@ export default {
     async loadLoginMethods() {
       const cfg = await fetchGoogleLoginConfig()
       this.googleEnabled = !!cfg.enabled
+      if (this.googleEnabled) {
+        try {
+          await prepareGoogleLogin()
+        } catch (e) {
+          // 預載失敗仍保留登入按鈕，讓按下時的流程可以重試載入 SDK
+          console.warn('預載 Google 登入 SDK 失敗:', e)
+        }
+      }
       // 舊版後端不會回這個欄位，那時候帳密登入本來就是開的，
       // 只有明確收到 false 才關掉
       this.passwordEnabled = cfg.passwordLogin !== false

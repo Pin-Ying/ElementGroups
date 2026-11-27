@@ -1404,7 +1404,7 @@ import AiField from '../components/AiField.vue'
 import GoogleLoginButton from '../components/GoogleLoginButton.vue'
 import LinksSection from '../components/admin/LinksSection.vue'
 import MaintenanceSection from '../components/admin/MaintenanceSection.vue'
-import { fetchGoogleLoginConfig } from '../utils/googleAuth'
+import { fetchGoogleLoginConfig, prepareGoogleLogin } from '../utils/googleAuth'
 import { refreshPageMeta } from '../store/pageMeta'
 import { buildTableGroups } from '../utils/periodicTableGroups'
 import { elementsState, ensureElements } from '../store/elements'
@@ -1869,6 +1869,14 @@ export default {
     async loadLoginMethods() {
       const cfg = await fetchGoogleLoginConfig()
       this.googleLoginEnabled = !!cfg.enabled
+      if (this.googleLoginEnabled) {
+        try {
+          await prepareGoogleLogin()
+        } catch (e) {
+          // 預載失敗仍保留登入按鈕，讓按下時的流程可以重試載入 SDK
+          console.warn('預載 Google 登入 SDK 失敗:', e)
+        }
+      }
       // 舊版後端不會回這個欄位，那時候帳密登入本來就是開的，
       // 只有明確收到 false 才關掉
       this.passwordLoginEnabled = cfg.passwordLogin !== false

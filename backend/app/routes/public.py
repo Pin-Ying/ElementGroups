@@ -1,4 +1,5 @@
 import io
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -511,9 +512,7 @@ def get_default_image():
         img_bytes, content_type = get_image_bytes("_default")
         if img_bytes is None:
             return "", 404
-        response = make_response(send_file(io.BytesIO(img_bytes), mimetype=content_type))
-        response.headers["Cache-Control"] = "public, max-age=86400"
-        return response
+        return _image_response(img_bytes, content_type)
     except Exception as e:
         return jsonify({"result": "failure", "exception": str(e)}), 500
 
@@ -524,11 +523,18 @@ def get_element_image(symbol):
         img_bytes, content_type = get_image_bytes(symbol)
         if img_bytes is None:
             return "", 404
-        response = make_response(send_file(io.BytesIO(img_bytes), mimetype=content_type))
-        response.headers["Cache-Control"] = "public, max-age=86400"
-        return response
+        return _image_response(img_bytes, content_type)
     except Exception as e:
         return jsonify({"result": "failure", "exception": str(e)}), 500
+
+
+def _image_response(img_bytes, content_type):
+    """提供可重新驗證的圖片快取，內容更新後同一網址也不會繼續顯示舊圖。"""
+    response = make_response(send_file(io.BytesIO(img_bytes), mimetype=content_type))
+    response.set_etag(hashlib.sha256(img_bytes).hexdigest())
+    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    response.make_conditional(request)
+    return response
 
 
 @public_bp.route("/elements/<symbol>/ability", methods=["GET"])
